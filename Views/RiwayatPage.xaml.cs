@@ -82,7 +82,7 @@ public partial class RiwayatPage : UserControl
         {
             KartuTabel.Visibility = Visibility.Collapsed;
             Petunjuk.Visibility = Visibility.Collapsed;
-            Status.Text = "Riwayat tidak dapat dimuat. Periksa akses penyimpanan lokal.";
+            Status.Text = "Riwayat tidak dapat dimuat. Tidak dapat terhubung ke database, periksa koneksi internet.";
         }
     }
 
@@ -171,7 +171,7 @@ public partial class RiwayatPage : UserControl
         catch (Exception ex) when (
             ex is DbException or IOException or UnauthorizedAccessException)
         {
-            Status.Text = "Skenario gagal dihapus. Periksa akses penyimpanan lokal.";
+            Status.Text = "Skenario gagal dihapus. Tidak dapat terhubung ke database, periksa koneksi internet.";
         }
     }
 
