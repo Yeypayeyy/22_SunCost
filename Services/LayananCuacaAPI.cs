@@ -6,7 +6,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
+using System.Data.Common;
 using SunCost.Models;
 
 namespace SunCost.Services;
@@ -26,10 +26,10 @@ public class LayananCuacaAPI
 
     private string baseUrl;
     private int timeoutDetik;
-    private readonly RepositoriSimulasi? cache;
+    private readonly IRepositoriSimulasi? cache;
 
     /// <summary>Tanpa <paramref name="cache"/>, setiap pemanggilan langsung ke API.</summary>
-    public LayananCuacaAPI(RepositoriSimulasi? cache = null,
+    public LayananCuacaAPI(IRepositoriSimulasi? cache = null,
                            string baseUrl = "https://archive-api.open-meteo.com/v1/archive", int timeoutDetik = 20)
     {
         this.cache = cache;
@@ -126,7 +126,7 @@ public class LayananCuacaAPI
         {
             return cache.cariDataRadiasi(lokasi.Latitude, lokasi.Longitude, DateTime.Now - UmurCache);
         }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException or FormatException or ArgumentException)
+        catch (Exception e) when (e is DbException or InvalidOperationException or FormatException or ArgumentException)
         {
             return null;
         }

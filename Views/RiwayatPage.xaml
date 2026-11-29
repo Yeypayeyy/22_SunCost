@@ -56,7 +56,7 @@
         <StackPanel>
           <TextBlock Text="Riwayat Simulasi" FontSize="26" FontWeight="SemiBold"
                      Foreground="{StaticResource InkBrush}"/>
-          <TextBlock Text="Tersimpan lokal di perangkat ini. Pilih 2–3 skenario untuk dibandingkan."
+          <TextBlock Text="Tersimpan di database cloud (Supabase). Pilih 2–3 skenario untuk dibandingkan."
                      FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,4,16,0" TextWrapping="Wrap"/>
         </StackPanel>
       </DockPanel>

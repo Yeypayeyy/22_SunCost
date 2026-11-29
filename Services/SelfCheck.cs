@@ -128,7 +128,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
         string berkas = Path.Combine(Path.GetTempPath(), $"suncost-cache-{Guid.NewGuid():N}.db");
         try
         {
-            var repo = new RepositoriSimulasi(berkas);
+            var repo = new RepositoriSimulasiSqlite(berkas);
             // Port 9 di localhost menolak koneksi: kalau layanan menyentuh jaringan, hasilnya data cadangan.
             var cuaca = new LayananCuacaAPI(repo, "http://127.0.0.1:9/", timeoutDetik: 2);
             var lain = new Lokasi("Lain", -6.2, 106.8, 40, 0, 15);
@@ -214,7 +214,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
         return Convert.ToInt64(cmd.ExecuteScalar());
     }
 
-    private static void PeriksaSkema(RepositoriSimulasi repo, string label)
+    private static void PeriksaSkema(RepositoriSimulasiSqlite repo, string label)
     {
         using var db = repo.BukaKoneksi();
         Debug.Assert(Hitung(db, "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN " +
@@ -247,15 +247,15 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
                 cmd.ExecuteNonQuery();
             }
 
-            var repoLama = new RepositoriSimulasi(lama);
+            var repoLama = new RepositoriSimulasiSqlite(lama);
             PeriksaSkema(repoLama, "database lama");
             var riwayat = repoLama.ambilSemua();
             Debug.Assert(riwayat.Count == 1 && riwayat[0].Nama == "Skenario lama" && riwayat[0].ProduksiTahunan == 5000,
                 "riwayat lama harus tetap terbaca setelah migrasi");
-            _ = new RepositoriSimulasi(lama);   // migrasi kedua tidak boleh melempar pengecualian
+            _ = new RepositoriSimulasiSqlite(lama);   // migrasi kedua tidak boleh melempar pengecualian
 
             // Database baru langsung memakai skema penuh.
-            PeriksaSkema(new RepositoriSimulasi(baru), "database baru");
+            PeriksaSkema(new RepositoriSimulasiSqlite(baru), "database baru");
 
             // Foreign key benar-benar ditegakkan.
             using var uji = repoLama.BukaKoneksi();
@@ -286,7 +286,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
         try
         {
             // Database baru langsung berisi data master.
-            var repo = new RepositoriSimulasi(baru);
+            var repo = new RepositoriSimulasiSqlite(baru);
             using (var db = repo.BukaKoneksi())
             {
                 Debug.Assert(Hitung(db, "SELECT COUNT(*) FROM panel_surya") == 3, "database baru harus punya 3 panel");
@@ -298,7 +298,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
             }
 
             // Dibuka berulang kali tidak menggandakan baris.
-            _ = new RepositoriSimulasi(baru);
+            _ = new RepositoriSimulasiSqlite(baru);
             using (var db = repo.BukaKoneksi())
             {
                 Debug.Assert(Hitung(db, "SELECT COUNT(*) FROM panel_surya") == 3, "panel tergandakan saat database dibuka ulang");
@@ -319,7 +319,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
                     """;
                 cmd.ExecuteNonQuery();
             }
-            var repoLama = new RepositoriSimulasi(lama);
+            var repoLama = new RepositoriSimulasiSqlite(lama);
             using (var db = repoLama.BukaKoneksi())
             {
                 Debug.Assert(Hitung(db, "SELECT COUNT(*) FROM pragma_table_info('panel_surya') WHERE name = 'jenis'") == 1,
@@ -341,7 +341,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
         string berkas = Path.Combine(Path.GetTempPath(), $"suncost-input-{Guid.NewGuid():N}.db");
         try
         {
-            var repo = new RepositoriSimulasi(berkas);
+            var repo = new RepositoriSimulasiSqlite(berkas);
             var riwayat = new RiwayatSimulasi(repo);
             riwayat.tambahSkenario(s);
 
@@ -364,7 +364,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
             Debug.Assert(repo.ambilSemuaTarif().Count == 4 && repo.ambilSemuaTarif().All(t => t.Golongan != "Tarif manual"),
                 "dropdown tarif harus berisi 4 golongan saja, tanpa tarif manual");
             Debug.Assert(repo.ambilSemuaPanel().Any(p => p is PanelThinFilm), "dropdown harus memuat panel thin film");
-            Debug.Assert(RepositoriSimulasi.PanelBawaan().Count == 3 && RepositoriSimulasi.TarifBawaan().Count == 4,
+            Debug.Assert(RepositoriSimulasiSqlite.PanelBawaan().Count == 3 && RepositoriSimulasiSqlite.TarifBawaan().Count == 4,
                 "data bawaan harus sama jumlahnya dengan data awal database");
             repo.hapus(manual.Id);
 
@@ -437,7 +437,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
         string berkas = Path.Combine(Path.GetTempPath(), $"suncost-selfcheck-{Guid.NewGuid():N}.db");
         try
         {
-            var riwayat = new RiwayatSimulasi(new RepositoriSimulasi(berkas));
+            var riwayat = new RiwayatSimulasi(new RepositoriSimulasiSqlite(berkas));
             riwayat.tambahSkenario(s);
 
             // Skenario yang tidak pernah balik modal menyimpan payback tak hingga.
@@ -457,7 +457,7 @@ Debug.Assert(skenario.Keuntungan25Tahun > 0, "keuntungan 25 tahun mestinya posit
 Debug.Assert(riwayat.bandingkanSkenario(dimuat[1], rugi2).Contains("sama-sama tidak balik modal"),
     "dua skenario tanpa balik modal harus dilaporkan sama-sama rugi");
 
-            var repo = new RepositoriSimulasi(berkas);
+            var repo = new RepositoriSimulasiSqlite(berkas);
             Debug.Assert(repo.ambilById(s.Id)?.Nama == "Rumah Sleman", "ambilById tidak menemukan skenario");
             Debug.Assert(riwayat.hapusSkenario(s.Id) && repo.ambilById(s.Id) is null, "hapus tidak berpengaruh");
         }
