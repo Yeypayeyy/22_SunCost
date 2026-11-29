@@ -72,7 +72,7 @@ public class RepositoriSimulasi : IRepositoriSimulasi
     {
         try
         {
-            return new NpgsqlConnectionStringBuilder(mentah) { Timeout = 15, CommandTimeout = 30 }.ToString();
+            return new NpgsqlConnectionStringBuilder(mentah) { Timeout = 5, CommandTimeout = 30 }.ToString();
         }
         catch (ArgumentException e)
         {
@@ -84,6 +84,11 @@ public class RepositoriSimulasi : IRepositoriSimulasi
     {
         var db = new NpgsqlConnection(connectionString);
         try { db.Open(); }
+                catch (Exception e) when (e is System.Net.Sockets.SocketException or TimeoutException)
+        {
+            db.Dispose();
+            throw new NpgsqlException("Tidak dapat terhubung ke database. Periksa koneksi internet.", e);
+        }
         catch { db.Dispose(); throw; }
         return db;
     }

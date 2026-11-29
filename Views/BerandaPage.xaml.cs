@@ -37,7 +37,7 @@ public partial class BerandaPage : UserControl
         {
             KosongGambar.Visibility = Visibility.Collapsed; // ilustrasi "belum ada" tidak cocok untuk galat
             KosongJudul.Text = "Riwayat tidak dapat dimuat";
-            KosongIsi.Text = "Periksa akses ke berkas penyimpanan lokal, lalu buka kembali halaman ini.";
+            KosongIsi.Text = "Tidak dapat terhubung ke database. Periksa koneksi internet, lalu buka kembali halaman ini.";
             Kosong.Visibility = Visibility.Visible;
         }
     }
