@@ -42,7 +42,7 @@ public partial class TentangPage : UserControl
             new Baris("Radiasi & suhu", "Open-Meteo Archive", tinta),
             new Baris("Tarif listrik", "PLN / Permen ESDM", tinta),
             new Baris("Faktor emisi CO₂", DampakLingkungan.FaktorEmisiBawaan.ToString("0.00", FormatId.Angka) + " kg/kWh", tinta),
-            new Baris("Penyimpanan", "SQLite lokal", tinta),
+            new Baris("Penyimpanan", "PostgreSQL di cloud (Supabase)", tinta),
         };
 
         var versi = Assembly.GetExecutingAssembly().GetName().Version;
@@ -50,7 +50,7 @@ public partial class TentangPage : UserControl
         {
             new Baris("Versi", versi is null ? "1.0 (MVP)" : $"{versi.Major}.{versi.Minor} (MVP)", hijau),
             new Baris("Runtime", ".NET 8 · WPF", tinta),
-            new Baris("Basis data", "SQLite", tinta),
+            new Baris("Basis data", "PostgreSQL", tinta),
             new Baris("Lisensi", "Proyek akademik", tinta),
         };
     }

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Microsoft.Data.Sqlite;
+using System.Data.Common;
 using SunCost.Models;
 using SunCost.Services;
 
@@ -69,7 +69,7 @@ public partial class SimulasiPage : UserControl
     private static RepositoriSimulasi? BukaRepositori()
     {
         try { return new RepositoriSimulasi(); }
-        catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException) { return null; }
+        catch (Exception e) when (e is DbException or IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>Isi dropdown panel dan tarif dari database (BE-5); data awal yang sama bila database tidak terbaca.</summary>
@@ -84,7 +84,7 @@ public partial class SimulasiPage : UserControl
                 if (panel.Count > 0 && tarif.Count > 0) return (panel, tarif);
             }
         }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException or FormatException) { }
+        catch (Exception e) when (e is DbException or InvalidOperationException or FormatException) { }
         return (RepositoriSimulasi.PanelBawaan(), RepositoriSimulasi.TarifBawaan());
     }
     private DataRadiasi? radiasi;
@@ -348,7 +348,7 @@ public partial class SimulasiPage : UserControl
 
             halamanHasil.TampilkanHasil(skenario, data.AdalahCadangan);
         }
-        catch (Exception ex) when (ex is SqliteException or IOException
+        catch (Exception ex) when (ex is DbException or IOException
                                        or UnauthorizedAccessException or InvalidOperationException)
         {
             jendela?.Buka(this);

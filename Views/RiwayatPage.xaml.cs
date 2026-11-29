@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Data.Sqlite;
+using System.Data.Common;
 using SunCost.Models;
 using SunCost.Services;
 using System.Windows.Input;
@@ -78,7 +78,7 @@ public partial class RiwayatPage : UserControl
             PerbaruiKeadaanRiwayat();
         }
         catch (Exception ex) when (
-            ex is SqliteException or IOException or UnauthorizedAccessException or FormatException)
+            ex is DbException or IOException or UnauthorizedAccessException or FormatException)
         {
             KartuTabel.Visibility = Visibility.Collapsed;
             Petunjuk.Visibility = Visibility.Collapsed;
@@ -169,7 +169,7 @@ public partial class RiwayatPage : UserControl
                 : $"Skenario “{baris.Nama}” sudah tidak ada di penyimpanan.";
         }
         catch (Exception ex) when (
-            ex is SqliteException or IOException or UnauthorizedAccessException)
+            ex is DbException or IOException or UnauthorizedAccessException)
         {
             Status.Text = "Skenario gagal dihapus. Periksa akses penyimpanan lokal.";
         }
