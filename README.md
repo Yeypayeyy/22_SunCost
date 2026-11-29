@@ -9,7 +9,7 @@
 <p align="center">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8.0-512BD4" />
   <img alt="WPF" src="https://img.shields.io/badge/UI-WPF-0C7BDC" />
-  <img alt="SQLite" src="https://img.shields.io/badge/DB-SQLite-003B57" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/DB-PostgreSQL%20(Supabase)-336791" />
   <img alt="Open-Meteo" src="https://img.shields.io/badge/API-Open--Meteo-F28C28" />
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" />
 </p>
@@ -24,9 +24,9 @@ bisa diperiksa ulang, bukan sekadar dipercaya.
 |---|---|
 | **Jenis** | Aplikasi desktop Windows (C# WPF, .NET 8) |
 | **Kategori** | Climate Action, energi terbarukan |
-| **Data** | Open-Meteo Archive API (gratis, tanpa API key) dan SQLite lokal |
-| **Butuh internet?** | Hanya untuk mengambil radiasi lokasi baru. Data yang sama dipakai ulang 30 hari, dan riwayat selalu bisa dibuka offline. |
-| **Akun / login** | Tidak ada. Aplikasi dipakai satu pengguna di laptopnya sendiri, semua data tersimpan lokal. Untuk demo, cukup buka `.exe` lalu langsung buat simulasi. |
+| **Data** | Open-Meteo Archive API (gratis, tanpa API key) dan PostgreSQL di Supabase (cloud) |
+| **Butuh internet?** | Ya. Basis data ada di Supabase, jadi menyimpan dan membuka riwayat butuh internet. Radiasi untuk koordinat yang sama dipakai ulang 30 hari dari basis data, tanpa memanggil Open-Meteo lagi. |
+| **Akun / login** | Tidak ada login pengguna. Skenario disimpan di PostgreSQL Supabase, bukan di laptop. Untuk demo, letakkan `koneksi.txt` di samping `.exe`, buka aplikasinya, lalu langsung buat simulasi. |
 | **Mata kuliah** | Junior Project, Teknik Basis Data dan Pemrograman Berbasis Objek |
 
 ---
@@ -82,11 +82,11 @@ asumsinya, dan netral karena tidak terikat vendor mana pun.
 |---|---|
 | **Simulasi baru** | Pilih kota, isi luas atap, orientasi, kemiringan, jenis panel, biaya per Wp, dan golongan tarif PLN (atau tarif sendiri). Kapasitas, jumlah panel, dan biaya diperbarui langsung saat mengetik. |
 | **Data radiasi lokasi** | Peak Sun Hours tiap bulan dan suhu rata-rata diambil dari arsip satu tahun Open-Meteo di latar belakang, tanpa membekukan jendela. |
-| **Cache offline** | Radiasi yang sudah pernah diambil untuk koordinat yang sama dipakai ulang selama 30 hari, jadi simulasi kedua langsung jadi tanpa internet. |
+| **Cache radiasi** | Radiasi yang sudah pernah diambil untuk koordinat yang sama disimpan di basis data dan dipakai ulang selama 30 hari, jadi simulasi kedua tidak perlu memanggil Open-Meteo lagi. |
 | **Hasil energi** | Produksi tahunan, rata-rata bulanan, persentase terhadap pemakaian, grafik produksi 12 bulan, dan panel asumsi (PSH, PR, koreksi suhu). |
 | **Finansial dan lingkungan** | Biaya instalasi, hemat per bulan, periode balik modal, keuntungan bersih 25 tahun, grafik arus kas kumulatif, serta CO₂ yang dihindari, setara pohon, dan setara kilometer mobil. |
 | **Dua jenis panel** | Monokristalin dan thin film punya rumus koreksi suhu sendiri (polimorfisme `PanelSurya`). |
-| **Riwayat** | Setiap simulasi tersimpan di SQLite. Hasilnya bisa dibuka ulang, dihapus dengan konfirmasi, atau 2–3 skenario dibandingkan berdampingan dengan penanda balik modal tercepat. |
+| **Riwayat** | Setiap simulasi tersimpan di PostgreSQL (Supabase). Hasilnya bisa dibuka ulang, dihapus dengan konfirmasi, atau 2–3 skenario dibandingkan berdampingan dengan penanda balik modal tercepat. |
 | **Data cadangan** | Kalau API tidak terjangkau, simulasi tetap berjalan dengan rata-rata Indonesia dan diberi banner peringatan yang jelas. |
 | **Tentang** | Tim, sumber data, dan seluruh konstanta. Angkanya dibaca langsung dari kode mesin hitung, jadi tidak pernah basi. |
 
@@ -131,7 +131,7 @@ Diambil dari aplikasi yang berjalan, dengan tiga skenario contoh: Sleman, Kupang
 
 ```
 Pilih kota ──► LayananCuacaAPI.ambilDataRadiasiAsync()
-                 ├─ cache SQLite < 30 hari?  ──► pakai (tanpa internet)
+                 ├─ cache PostgreSQL < 30 hari? ──► pakai (tanpa memanggil Open-Meteo)
                  ├─ Open-Meteo Archive 1 tahun ──► PSH 12 bulan + suhu rata-rata
                  └─ gagal ──► data cadangan 4,5 PSH, 27 °C + banner peringatan
 
@@ -177,7 +177,7 @@ ekuator, kemiringan sebesar lintang). Pendekatan ini sederhana dan cenderung kon
 | Lapisan | Isi |
 |---|---|
 | `Models/` | Entitas: `Lokasi`, `PanelSurya` (abstrak) → `PanelMonokristal` / `PanelThinFilm`, `DataRadiasi`, `TarifListrikPLN`, `SimulasiSkenario` |
-| `Services/` | Logika: kalkulator energi, analisis finansial, dampak lingkungan, layanan cuaca, repositori SQLite, riwayat |
+| `Services/` | Logika: kalkulator energi, analisis finansial, dampak lingkungan, layanan cuaca, repositori PostgreSQL (`RepositoriSimulasi` lewat antarmuka `IRepositoriSimulasi`), riwayat |
 | `Views/` | Halaman WPF. Tidak menghitung dan tidak menulis SQL sendiri. |
 
 Basis data memakai enam tabel ([ERD](docs/ERD.md)): `lokasi`, `panel_surya`,
@@ -223,8 +223,9 @@ Cara memakai aplikasinya, dari membuat simulasi sampai membandingkan skenario, a
 2. Klik dua kali. Kalau Windows SmartScreen muncul, pilih **More info → Run anyway**, karena
    berkasnya belum ditandatangani.
 
-`.exe` sudah membawa runtime .NET 8 dan library SQLite, jadi laptop tujuan tidak perlu memasang
-apa pun.
+`.exe` sudah membawa runtime .NET 8 dan driver PostgreSQL (Npgsql), jadi laptop tujuan tidak perlu
+memasang apa pun. Yang dibutuhkan hanya berkas `koneksi.txt` di folder yang sama dan koneksi
+internet (lihat [Basis data](#basis-data)).
 
 ### Pilihan 2: dari kode sumber
 
@@ -241,8 +242,9 @@ cd 22_SunCost
 dotnet run
 ```
 
-Paket NuGet (`Microsoft.Data.Sqlite`) dipulihkan otomatis saat build pertama. Bisa juga dibuka di
-Visual Studio 2022: buka `SunCost.csproj`, lalu tekan **F5**.
+Paket NuGet (`Npgsql`, serta `Microsoft.Data.Sqlite` untuk pengujian) dipulihkan otomatis saat
+build pertama. Siapkan `koneksi.txt` lebih dulu (lihat [Basis data](#basis-data)). Bisa juga dibuka
+di Visual Studio 2022: buka `SunCost.csproj`, lalu tekan **F5**.
 
 ### Pilihan 3: membuat `.exe` sendiri
 
@@ -255,10 +257,25 @@ Hasilnya satu berkas, sekitar 70 MB, di `bin\Release\net8.0-windows\win-x64\publ
 
 ### Basis data
 
-Tidak ada yang perlu dikonfigurasi. Berkas `%LOCALAPPDATA%\SunCost\suncost.db` dibuat otomatis
-saat aplikasi pertama kali dibuka, lengkap dengan data awal panel dan tarif PLN. Cara melihat,
-mencadangkan, dan mengosongkannya ada di
-[Panduan Konfigurasi Basis Data](docs/panduan-basis-data.md).
+SunCost menyimpan data di **PostgreSQL yang di-hosting Supabase**, diakses lewat Npgsql.
+Skema enam tabel dan data awal (3 panel, 4 golongan tarif PLN) dibuat sekali lewat SQL Editor
+di konsol Supabase, bukan oleh aplikasi.
+
+Connection string Npgsql dicari dengan urutan berikut:
+
+1. Variabel lingkungan `SUNCOST_DB`.
+2. Berkas `koneksi.txt` di folder yang sama dengan `SunCost.exe`.
+3. Berkas `koneksi.txt` di folder kerja (untuk `dotnet run`).
+
+Contoh isi `koneksi.txt` (satu baris):
+
+```
+Host=<host-supabase>;Port=5432;Username=<user>;Password=<password>;Database=postgres;SSL Mode=Require
+```
+
+`koneksi.txt` berisi kredensial, jadi sudah masuk `.gitignore`. Jangan bagikan berkas ini secara
+publik. Kalau server tidak terjangkau (offline atau alamat salah), aplikasi tidak crash: Beranda
+dan Riwayat menampilkan pesan "Tidak dapat terhubung ke database. Periksa koneksi internet."
 
 ---
 
@@ -295,7 +312,8 @@ ketahuan.
 | Cache radiasi | Data di bawah 30 hari dipakai ulang. Data lama, data cadangan, dan koordinat lain tidak. |
 | Dropdown | Panel dan tarif dari database, tanpa baris milik skenario seperti "Tarif manual". |
 
-Pengujian basis data memakai berkas sementara di `%TEMP%`, sehingga data pengguna tidak tersentuh.
+Pengujian basis data memakai `RepositoriSimulasiSqlite`, yaitu SQLite di berkas sementara `%TEMP%`.
+Karena itu pemeriksaannya tetap berjalan offline dan data di Supabase tidak tersentuh.
 
 ---
 
@@ -306,14 +324,14 @@ SunCost/
 ├── App.xaml(.cs)            gaya bersama dan titik masuk (menjalankan SelfCheck di Debug)
 ├── MainWindow.xaml(.cs)     kerangka: sidebar dan area konten
 ├── Models/                  entitas domain
-├── Services/                mesin hitung, API cuaca, repositori SQLite, SelfCheck
+├── Services/                mesin hitung, API cuaca, repositori PostgreSQL (+ SQLite untuk uji), SelfCheck
 ├── Views/                   Beranda, Simulasi Baru, Hasil, Riwayat, Tentang
 ├── Assets/                  ikon aplikasi dan ilustrasi
 ├── tests/                   uji black box otomatis (UI Automation)
 └── docs/
     ├── ERD.md               rancangan basis data dan DDL
     ├── panduan-basis-data.md
-    ├── decisions/           ADR: asumsi perhitungan, pilihan SQLite
+    ├── decisions/           ADR: asumsi perhitungan, pilihan basis data
     ├── plans/               pembagian kerja FE dan BE
     ├── specs/               peta layar UI ke Figma
     └── screenshots/
@@ -325,13 +343,13 @@ SunCost/
 
 | Dokumen | Isi |
 |---|---|
-| [docs/ERD.md](docs/ERD.md) | Diagram, kardinalitas, dan DDL SQLite enam tabel |
+| [docs/ERD.md](docs/ERD.md) | Diagram, kardinalitas, dan DDL enam tabel (DDL masih versi SQLite) |
 | [docs/use-case.md](docs/use-case.md) | Use case diagram dan daftar use case |
 | [docs/panduan-penggunaan.md](docs/panduan-penggunaan.md) | Panduan singkat penggunaan, langkah demi langkah dengan screenshot ([.docx](docs/panduan-penggunaan-suncost.docx)) |
-| [docs/panduan-basis-data.md](docs/panduan-basis-data.md) | Lokasi berkas, migrasi otomatis, cara melihat dan mencadangkan data |
+| [docs/panduan-basis-data.md](docs/panduan-basis-data.md) | Konfigurasi basis data (masih versi SQLite, belum diperbarui ke Supabase) |
 | [docs/specs/pengujian.md](docs/specs/pengujian.md) | 28 kasus uji black box (format Modul 10) |
 | [ADR 0001](docs/decisions/0001-asumsi-perhitungan.md) | Asumsi perhitungan yang dipakai dan alasannya |
-| [ADR 0002](docs/decisions/0002-database-sqlite.md) | Mengapa SQLite lokal, beserta alternatif yang ditimbang |
+| [ADR 0002](docs/decisions/0002-database-sqlite.md) | Keputusan awal memakai SQLite lokal, kini digantikan PostgreSQL (Supabase) |
 | [docs/specs/layar-ui.md](docs/specs/layar-ui.md) | Peta frame Figma ke halaman WPF dan token desain |
 | [docs/README.md](docs/README.md) | Pembagian tugas dan status keluaran Modul 10 |
 
